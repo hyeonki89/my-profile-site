@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>퐁당 고리 게임기</title>
-<meta name="claude:search" content="A Korean mobile web game that recreates the handheld water ring toss toy. Press the left and right pump buttons to squirt water and float coloured rings onto narwhal horns; drag the tank to tilt it. Twelve stages with moving whales, currents and jellyfish, stars and best times, a bright blue plastic console on a yellow ground. Also known as water game, waterful ring toss, 물 고리 넣기 게임기.">
+<meta name="claude:search" content="A Korean mobile web game that recreates the handheld water ring toss toy. Press the left and right pump buttons to squirt water and float coloured rings onto narwhal horns; drag the tank to tilt it. Twelve stages with moving whales, currents and jellyfish, stars and best times, and a confetti congratulations screen after the last stage; a bright blue plastic console on a yellow ground. Also known as water game, waterful ring toss, 물 고리 넣기 게임기.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffd23a">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -60,15 +60,25 @@ dialog :focus-visible{outline-color:var(--pink)}
 .go{display:block;width:100%;min-height:52px;border-radius:26px;background:var(--pink);color:#4a0019;font-size:20px;box-shadow:0 5px 0 #c4245d;margin-bottom:10px}
 .go.sub{background:#e2f0ff;color:var(--ink);box-shadow:0 5px 0 #aecdf0}
 .go:active{transform:translateY(4px);box-shadow:none}
+#party{width:min(380px,calc(100vw - 24px));text-align:center;overflow:hidden auto;padding-top:14px}
+#party h2{font-size:44px;margin:0 0 6px}
+#hero{display:block;height:min(300px,38dvh);margin:0 auto;transform-origin:50% 92%;animation:cheer 1.1s ease-in-out infinite}
+@keyframes cheer{0%,100%{transform:rotate(-5deg)}25%{transform:translateY(-14px) scale(.98,1.03)}50%{transform:rotate(5deg)}75%{transform:translateY(-14px) scale(.98,1.03)}}
+#party>:not(#paper){position:relative}
+#paper{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#paper i{position:absolute;top:-24px;width:10px;height:16px;border-radius:3px;animation:fall linear infinite}
+#paper i:nth-child(3n){width:14px;height:14px;border-radius:50%;background:none!important;border:4px solid}
+@keyframes fall{to{transform:translate(var(--dx),720px) rotate(var(--r))}}
 [hidden]{display:none!important}
 @media(orientation:landscape) and (max-height:600px){
   #toy{--tw:min((100dvh - 48px)*.9,100vw - 380px);width:auto;grid-template:"title tank tools" auto "hud tank ." 1fr "L tank R" auto/152px auto 152px;padding:14px 12px;gap:8px 12px;border-radius:80px;box-shadow:inset 0 3px 0 #8cc2ff,inset 0 -6px 0 var(--deep)}
   h1{font-size:24px;margin:12px 0 0 22px}#tools{margin:12px 14px 0 0;justify-content:end;flex-wrap:wrap}
   #hud{flex-direction:column;justify-content:start;gap:2px;padding:0 0 0 24px}
+  #party{width:min(560px,calc(100vw - 24px));padding:14px 18px}#party[open]{display:grid;grid-template-columns:auto 1fr;column-gap:18px;align-items:center}#hero{grid-row:1/6;height:min(290px,74dvh)}#party h2{font-size:36px}#party p{margin-bottom:8px}
   .pump{margin-top:0}#L{justify-self:center;margin:0 0 8px}#R{justify-self:center;margin:0 0 8px}
 }
 @media(max-height:620px) and (orientation:portrait){.pump{width:98px;height:98px}#toy{--tw:min(100vw - 52px,(100dvh - 274px)*.9)}}
-@media(prefers-reduced-motion:reduce){#tank,.pump i,#hint{transition:none}}
+@media(prefers-reduced-motion:reduce){#tank,.pump i,#hint{transition:none}#hero{animation:none}#paper{display:none}}
 </style>
 </head>
 <body>
@@ -100,6 +110,14 @@ dialog :focus-visible{outline-color:var(--pink)}
   <p id="wText"></p>
   <button class="go" id="nextBtn">다음 스테이지</button>
   <button class="go sub" id="retryBtn">한 번 더</button>
+</dialog>
+<dialog id="party" aria-labelledby="ph">
+  <div id="paper" aria-hidden="true"></div>
+  <img id="hero" alt="손을 흔들며 축하해 주는 친구" src="congrats.webp">
+  <h2 id="ph">축하해요!</h2>
+  <p id="pText"></p>
+  <button class="go" id="firstBtn">1단계부터 다시</button>
+  <button class="go sub" id="moreBtn">별 더 모으러 가기</button>
 </dialog>
 
 <script>
@@ -374,6 +392,7 @@ const sfx={
   hook(n){const f=523*Math.pow(2,[0,2,4,7,9,12,14,16][Math.min(n,7)]/12);tone(f,0,.25,.2,'triangle');tone(f*2,.05,.3,.09)},
   boing(){tone(240,0,.2,.16,'sine',520)},
   tick(){tone(1500,0,.04,.05,'triangle')},
+  fanfare(){[[523,0],[523,.14],[523,.28],[784,.42],[659,.7],[784,.86],[1047,1.02]].forEach(([f,t],i)=>{const l=i>5?.9:.24;tone(f,t,l,.17,'triangle');tone(f*1.26,t,l,.08,'triangle');tone(f/2,t,l,.1)})},
   win(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.12,.32,.18,'triangle'))}
 };
 
@@ -390,12 +409,19 @@ function openMenu(){
   $('list').innerHTML=STAGES.map((s,i)=>{const b=mem['best'+i];return `<button data-i="${i}" aria-current="${i===si}" aria-label="${i+1}번 ${s.name}, ${b==null?'기록 없음':'최고 기록 '+fmt(b)+', 별 '+starsOf(i,b)+'개'}"><b>${i+1}</b>${s.name}<span class="stars">${starRow(starsOf(i,b))}</span></button>`}).join('');
   $('menu').showModal();
 }
+function party(){                                                        // 마지막 스테이지를 깨면 나오는 축하 화면
+  const n=STAGES.reduce((a,_,i)=>a+starsOf(i,mem['best'+i]),0),C=Object.values(COLORS);
+  $('pText').textContent=`${STAGES.length}단계를 ${fmt(time)} 만에 깼어요. 지금까지 별 ${STAGES.length*3}개 중 ${n}개를 모았어요!`;
+  $('paper').innerHTML=Array.from({length:42},(_,i)=>`<i style="left:${rnd(0,97)}%;background:${C[i%5][0]};border-color:${C[i%5][0]};--dx:${rnd(-60,60)}px;--r:${rnd(-900,900)}deg;animation-duration:${rnd(2.6,5)}s;animation-delay:${rnd(-4,.6)}s"></i>`).join('');
+  $('party').showModal();sfx.fanfare();buzz([40,60,40,60,40,60,160]);
+}
 function finish(){
   release();const old=mem['best'+si],best=old==null||time<old;if(best)keep('best'+si,time);
+  if(si===STAGES.length-1)return party();
   sfx.win();buzz([30,60,30,60,80]);
   const n=starsOf(si,time);$('wStars').innerHTML=starRow(n);
   $('wText').textContent=`${fmt(time)} 걸렸어요. `+(best&&old!=null?'최고 기록이에요!':best?'첫 기록이에요!':'최고 기록은 '+fmt(old)+'예요.')+(n<3?` ${fmt(STAGES[si].star[3-n-1])} 안에 걸면 별이 하나 더 켜져요.`:'');
-  $('nextBtn').hidden=si===STAGES.length-1;$('win').showModal();
+  $('win').showModal();
 }
 function release(){[0,1].forEach(i=>{press(i,false);[$('L'),$('R')][i].classList.remove('down')});tiltTo=0}
 [$('L'),$('R')].forEach((b,i)=>{
@@ -417,6 +443,13 @@ for(const n of ['pointerup','pointercancel'])tank.addEventListener(n,()=>{dragX=
 $('menuBtn').onclick=openMenu;$('closeBtn').onclick=()=>$('menu').close();
 $('list').onclick=e=>{const b=e.target.closest('button');if(b){load(+b.dataset.i);$('menu').close()}};
 $('againBtn').onclick=$('retryBtn').onclick=()=>{$('win').close();load(si)};
+$('firstBtn').onclick=()=>{$('party').close();load(0)};
+$('moreBtn').onclick=()=>{$('party').close();load(si);openMenu()};
+$('party').addEventListener('cancel',e=>{e.preventDefault();$('moreBtn').click()});
+{ // 축하 이미지 파일이 없으면 직접 그린 고래로 대신함
+  const m=$('hero'),W2='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 100 100"><path d="M46 30L50 3l4 27z" fill="#fff7df" stroke="#8a6a2f" stroke-width="1.5"/><path d="M47 22l7-3M47 14l5-2" stroke="#e5b955" stroke-width="2.5"/><g fill="#7768de"><ellipse cx="12" cy="52" rx="14" ry="7" transform="rotate(50 12 52)"/><ellipse cx="86" cy="68" rx="13" ry="7" transform="rotate(35 86 68)"/></g><ellipse cx="50" cy="62" rx="37" ry="34" fill="#8a7bea"/><ellipse cx="50" cy="84" rx="23" ry="11" fill="#fff"/><g fill="none" stroke="#1b2350" stroke-width="3" stroke-linecap="round"><path d="M29 58q6-8 12 0M59 58q6-8 12 0"/></g><path d="M41 65h18q-9 15-18 0z" fill="#c8264f"/><g fill="#ff6f9c"><ellipse cx="24" cy="67" rx="6" ry="3.500"/><ellipse cx="76" cy="67" rx="6" ry="3.500"/></g></svg>');
+  const f=()=>{if(m.src!==W2)m.src=W2};m.onerror=f;if(m.complete&&!m.naturalWidth)f();
+}
 $('nextBtn').onclick=()=>{$('win').close();load(si+1)};
 $('win').addEventListener('cancel',e=>{e.preventDefault();$('retryBtn').click()});
 $('soundBtn').onclick=()=>{sound=!sound;keep('sound',sound);$('soundBtn').setAttribute('aria-pressed',sound);wake()};
@@ -465,6 +498,7 @@ function loop(now){
 function start(d){
   load(clamp(d?.si??mem.stage??0,0,STAGES.length-1)|0);
   if(d?.rings?.length===rings.length){time=d.time;started=time>0;d.rings.forEach((r,i)=>Object.assign(rings[i],r,{peg:pegs[r.peg]||null}));if(started)hint();hud()}
+  if(location.hash==='#congrats')party();                                // 주소 끝에 #congrats 를 붙이면 축하 화면 미리보기
   new ResizeObserver(size).observe(cv);size();requestAnimationFrame(n=>{last=n;loop(n)});
 }
 const hot=window.claude?.hot;
