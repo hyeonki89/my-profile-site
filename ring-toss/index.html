@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>퐁당 고리 게임기</title>
-<meta name="claude:search" content="A Korean mobile web game that recreates the handheld water ring toss toy. Press the left and right pump buttons to squirt water and float coloured rings onto narwhal horns; drag the tank to tilt it. Five stages with stars and best times, a bright blue plastic console on a yellow ground. Also known as water game, waterful ring toss, 물 고리 넣기 게임기.">
+<meta name="claude:search" content="A Korean mobile web game that recreates the handheld water ring toss toy. Press the left and right pump buttons to squirt water and float coloured rings onto narwhal horns while a small guide character gives tips in a speech bubble; drag the tank to tilt it. Five stages with stars and best times, a bright blue plastic console on a yellow ground. Also known as water game, waterful ring toss, 물 고리 넣기 게임기.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffd23a">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -36,8 +36,16 @@ h1{grid-area:title;margin:0 0 0 12px;font-size:clamp(24px,7.2vw,34px);line-heigh
 #tank canvas{display:block;width:100%;height:100%}
 #tank::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:20px;
   background:linear-gradient(115deg,#fff5 0 9%,#fff0 9.3% 13%,#fff3 13.3% 16%,#fff0 16.3%);box-shadow:inset 0 0 0 4px #ffffff59,inset 0 0 0 9px #ffffff1f}
-#hint{position:absolute;inset:13% 16px auto;margin:0 auto;width:fit-content;max-width:270px;padding:8px 16px;border-radius:18px;background:#fff;color:var(--ink);text-align:center;pointer-events:none;transition:opacity .4s;word-break:keep-all}
-#hint.gone{opacity:0}
+#hint{grid-area:tank;align-self:end;justify-self:center;position:relative;z-index:2;margin:0 0 -6px;width:fit-content;max-width:min(290px,var(--tw) - 16px);padding:8px 16px;border-radius:20px;background:#fff;color:var(--ink);text-align:center;pointer-events:none;transition:opacity .3s,transform .3s;word-break:keep-all;text-wrap:balance;box-shadow:0 0 0 3px #ffa9cb}
+#hint::after{content:"";position:absolute;left:50%;bottom:-13px;width:20px;height:20px;margin-left:-10px;background:#fff;border:solid #ffa9cb;border-width:0 3px 3px 0;border-radius:0 0 5px;transform:rotate(45deg) scale(.9)}
+#hint.gone{opacity:0;transform:translateY(10px) scale(.94)}
+#guide{width:96px;height:96px;padding:0;background:none;touch-action:manipulation;margin-bottom:-14px}
+#buddy{grid-column:1/-1;grid-row:4;display:grid;place-items:end center;pointer-events:none;z-index:1}
+#buddy #guide{pointer-events:auto}
+#guide img,#wGuide{display:block;width:100%;height:100%;object-fit:contain;transform-origin:50% 90%}
+#guide.talk img{animation:talk .45s ease-in-out 3}#guide.yay img{animation:yay .5s ease-out 2}#guide.idle img{animation:sway 3s ease-in-out infinite}
+@keyframes talk{50%{transform:rotate(-4deg) scale(1.05,.97)}}@keyframes yay{40%{transform:translateY(-22px) scale(.97,1.06) rotate(5deg)}80%{transform:scale(1.07,.92)}}@keyframes sway{50%{transform:rotate(5deg)}}
+#wGuide{width:130px;height:130px;margin:0 auto 4px;animation:yay .6s ease-out 3}
 .pump{width:118px;height:118px;border-radius:50%;padding:13px;touch-action:none;margin-top:8px;
   background:conic-gradient(var(--sun) calc(var(--g,0)*1turn),#0000 0),linear-gradient(160deg,#0c469d,#2f86f5);box-shadow:0 0 0 2px #0f56bd}
 .pump i{display:block;height:100%;border-radius:50%;background:linear-gradient(155deg,#64acff,#1f78ea 60%);box-shadow:0 9px 0 #0a419a,inset 0 2px 0 #a5d0ff;transform:translateY(-6px);transition:transform .09s,box-shadow .09s}
@@ -65,9 +73,14 @@ dialog :focus-visible{outline-color:var(--pink)}
   h1{font-size:24px;margin:12px 0 0 22px}#tools{margin:12px 14px 0 0;justify-content:end;flex-wrap:wrap}
   #hud{flex-direction:column;justify-content:start;gap:2px;padding:0 0 0 24px}
   .pump{margin-top:0}#L{justify-self:center;margin:0 0 8px}#R{justify-self:center;margin:0 0 8px}
+  #buddy{grid-area:2/3;place-items:center}#guide{margin:0}#guide,#guide img{width:112px;height:112px}
+  #hint{align-self:start;justify-self:end;margin:44px 4px 0 0;transform-origin:100% 50%}#hint::after{left:auto;right:-12px;bottom:calc(50% - 10px);border-width:3px 3px 0 0;border-radius:0 5px 0 0}
+  #wGuide{width:84px;height:84px}#win .stars svg{width:40px;height:40px}#win .stars{margin:4px 0}
 }
 @media(max-height:620px) and (orientation:portrait){.pump{width:98px;height:98px}#toy{--tw:min(100vw - 52px,(100dvh - 274px)*.9)}}
-@media(prefers-reduced-motion:reduce){#tank,.pump i,#hint{transition:none}}
+@media(max-width:400px) and (orientation:portrait){.pump{width:104px;height:104px}#L{margin-left:6px}#R{margin-right:6px}#guide{width:88px;height:88px}}
+@media(max-height:620px) and (orientation:portrait){#guide{width:76px;height:76px}}
+@media(prefers-reduced-motion:reduce){#tank,.pump i,#hint{transition:none}#guide img,#wGuide{animation:none!important}}
 </style>
 </head>
 <body>
@@ -80,8 +93,10 @@ dialog :focus-visible{outline-color:var(--pink)}
       <button id="soundBtn" aria-label="소리" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M17 9a4 4 0 0 1 0 6"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
     </div>
     <div id="hud"><span id="hStage"></span><span>고리 <b id="hCount" aria-live="polite"></b></span><b id="hTime">0:00</b></div>
-    <div id="tank"><canvas id="c" role="img" aria-label="물속에 고리와 외뿔고래가 있는 게임 화면"></canvas><p id="hint"></p></div>
+    <div id="tank"><canvas id="c" role="img" aria-label="물속에 고리와 외뿔고래가 있는 게임 화면"></canvas></div>
+    <p id="hint" role="status"></p>
     <button class="pump" id="L" aria-label="왼쪽 물 펌프"><i><svg viewBox="0 0 90 90"><path d="M37 32V16h16v16l-8 8zM37 58v16h16V58l-8-8zM32 37H16v16h16l8-8zM58 37h16v16H58l-8-8z"/></svg></i></button>
+    <div id="buddy"><button id="guide" aria-label="도움말 듣기"><img alt="" src="guide.webp"></button></div>
     <button class="pump" id="R" aria-label="오른쪽 물 펌프"><i><svg viewBox="0 0 90 90"><path d="M37 32V16h16v16l-8 8zM37 58v16h16V58l-8-8zM32 37H16v16h16l8-8zM58 37h16v16H58l-8-8z"/></svg></i></button>
   </div>
 </main>
@@ -94,6 +109,7 @@ dialog :focus-visible{outline-color:var(--pink)}
   <button class="go" id="closeBtn">계속하기</button>
 </dialog>
 <dialog id="win" aria-labelledby="wh">
+  <img id="wGuide" alt="" src="guide.webp">
   <h2 id="wh">다 걸었어요!</h2>
   <div class="stars" id="wStars"></div>
   <p id="wText"></p>
@@ -159,11 +175,11 @@ function load(n){
   u.fill(0);v.fill(0);pr.fill(0);bubbles=[];time=0;started=won=false;settle=0;
   pegs=s.pegs.map((p,i)=>({x0:p[0],x:p[0],y:p[1],color:p[2],only:p[3],ph:i*2.1,blink:rnd(1,4),joy:0}));
   rings=Array.from({length:s.rings},(_,i)=>({x:NOZ[i%2]+rnd(-14,14),y:300-i*9,vx:0,vy:0,a:rnd(-.3,.3),w:0,p:.5,c:names[i%names.length],peg:null}));
-  hint(s.pegs[0][3]?'고리와 같은 색 고래에게 걸어 주세요':'버튼을 오래 누를수록 물이 세져요. 고리를 뿔에 걸어 보세요');hud();keep('stage',n);
+  coach('start');hud();keep('stage',n);
 }
 function press(i,on){
   const p=pumps[i];if(p.down===on)return;p.down=on;
-  if(on){p.t=0;p.aim=rnd(.1,.34);started=true;hint();p.hush=sfx.pump();buzz([8,90,10,70,13,50,17,35,22,25,28,15,36,10,45])}else{p.hush?.();if(!pumps.some(q=>q.down))buzz(0)}
+  if(on){p.t=0;p.aim=rnd(.1,.34);started=true;coach('press');p.hush=sfx.pump();buzz([8,90,10,70,13,50,17,35,22,25,28,15,36,10,45])}else{coach('release',p.t);p.hush?.();if(!pumps.some(q=>q.down))buzz(0)}
 }
 function step(dt){
   clock+=dt;if(started&&!won)time+=dt;
@@ -213,7 +229,7 @@ function moveRing(r,dt){
     const dx=p.x-r.x,tip=p.y-HORN,gap=RR*Math.cos(r.a);
     if(Math.abs(dx)<gap+16&&r.y>tip-55&&r.y<tip&&r.vy>-10){r.vx+=dx*TUNE.assist*dt;r.vy*=1-1.5*dt}   // 뿔 바로 위에서 살짝 도와주기
     if(r.y<tip&&r.y+r.vy*dt>=tip&&Math.abs(dx)<gap){
-      if(rings.filter(o=>o.peg===p).length*TH<HORN-8){r.peg=p;p.joy=1.2;sfx.hook(hung());buzz([10,30,18])}
+      if(rings.filter(o=>o.peg===p).length*TH<HORN-8){r.peg=p;p.joy=1.2;sfx.hook(hung());buzz([10,30,18]);coach('hook')}
     }
   }
   r.x+=r.vx*dt;r.y+=r.vy*dt;
@@ -347,7 +363,50 @@ const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const starsOf=(n,t)=>t==null?0:t<=STAGES[n].star[0]?3:t<=STAGES[n].star[1]?2:1;
 const starRow=n=>[1,2,3].map(i=>`<svg viewBox="0 0 24 24" aria-hidden="true" class="${i<=n?'y':''}"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7L12 17.7l-6.3 3.4 1.3-7L1.8 9.2l7.1-.9z"/></svg>`).join('');
 function hud(){hud.n=hung();$('hStage').textContent=(si+1)+'. '+STAGES[si].name;$('hCount').textContent=hud.n+' / '+rings.length;$('hTime').textContent=fmt(time)}
-function hint(t){if(t)$('hint').textContent=t;$('hint').classList.toggle('gone',!t)}
+
+/* 안내 친구: 대사와 등장 조건은 여기서 고치면 됩니다 */
+const LINES={
+  start:['안녕! 파란 버튼을 꾹 눌러 봐. 물이 슈웅 나와!','고래가 셋이야! 가까운 뿔부터 노려 보자.','가운데 고래는 키가 커. 더 오래 꾹 눌러야 해!','고래가 흔들흔들! 뿔이 가까이 올 때 눌러 봐.','고리랑 똑같은 색 고래한테 걸어 줘!'],
+  hook:['우와, 걸었다!','잘했어! 바로 그거야!','쏙 들어갔어!','최고야! 하나 더 해 볼까?'],
+  last:'이제 딱 하나 남았어! 힘내!',
+  weak:'조금 더 길게 꾹 눌러 봐. 노란 띠가 차면 힘이 세져!',
+  strong:'가끔은 짧게 톡! 뿔 바로 위로 살살 띄워 봐.',
+  miss:['화면을 옆으로 살짝 밀어 봐. 고리가 스르륵 움직여!','왼쪽이랑 오른쪽을 번갈아 눌러 봐!','고리가 천천히 내려올 때까지 기다려 보는 것도 좋아.'],
+  idle:['여기 있어! 파란 버튼을 눌러 줘.','같이 놀자! 고리가 기다리고 있어.'],
+  tap:['버튼을 오래 누를수록 물이 세져!','고리가 뿔 위에 오면 손을 떼고 기다려 봐.','화면을 옆으로 밀면 고리도 따라와!','위쪽 줄 세 개 버튼에서 다른 놀이를 고를 수 있어.']
+};
+const co={quiet:0,since:0,holds:[],i:{}};
+let hideAt=0;
+function mood(m){const g=$('guide');g.className='';void g.offsetWidth;g.className=m}
+function hint(t,m='talk',sec=4){
+  if(t){$('hint').textContent=t;mood(m);hideAt=performance.now()+sec*1000}else hideAt=0;
+  $('hint').classList.toggle('gone',!t);
+}
+const turn=k=>LINES[k][(co.i[k]=(co.i[k]??-1)+1)%LINES[k].length];   // 같은 말만 반복하지 않게 차례대로
+function coach(ev,x){
+  if(ev==='start'){co.quiet=co.since=0;co.holds=[];hint(LINES.start[si],'talk',1e6)}
+  if(ev==='press'){co.quiet=0;if(hideAt>performance.now()+9e4)hideAt=performance.now()+1200}
+  if(ev==='release')co.holds.push(x);
+  if(ev==='hook'){co.since=0;co.holds=[];const left=rings.length-hung();if(left)hint(left===1?LINES.last:turn('hook'),'yay',2.2)}
+}
+function watch(dt){                                                    // 막혔는지 지켜보다가 상황에 맞는 말을 건넴
+  if(hideAt&&performance.now()>hideAt)hint();
+  if(won||!started)return;
+  co.quiet+=dt;co.since+=dt;
+  if(co.quiet>9){co.quiet=0;return hint(turn('idle'),'talk',3.5)}
+  if(hideAt)return;
+  const h=co.holds;
+  if(co.since>7&&h.length>=6){
+    const avg=h.slice(-6).reduce((a,b)=>a+b)/6;co.holds=[];
+    if(avg<.22){co.since=0;return hint(LINES.weak)}
+    if(avg>.65){co.since=0;return hint(LINES.strong)}
+  }
+  if(co.since>16){co.since=0;hint(turn('miss'),'talk',4.5)}
+}
+$('guide').onclick=()=>{wake();hint(turn('tap'),'yay',4);tone(660,0,.12,.12,'triangle',990)};
+$('guide').addEventListener('animationend',()=>$('guide').className='idle');
+const SPARE='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M46 30L50 3l4 27z" fill="#fff7df" stroke="#8a6a2f" stroke-width="1.5"/><path d="M47 22l7-3M47 14l5-2" stroke="#e5b955" stroke-width="2.5"/><ellipse cx="14" cy="66" rx="13" ry="7" fill="#f58bb5" transform="rotate(-35 14 66)"/><ellipse cx="86" cy="66" rx="13" ry="7" fill="#f58bb5" transform="rotate(35 86 66)"/><ellipse cx="50" cy="62" rx="37" ry="34" fill="#f9a3c5"/><ellipse cx="50" cy="83" rx="23" ry="12" fill="#fff"/><circle cx="35" cy="58" r="7" fill="#1b2350"/><circle cx="65" cy="58" r="7" fill="#1b2350"/><circle cx="37.500" cy="55" r="2.500" fill="#fff"/><circle cx="67.500" cy="55" r="2.500" fill="#fff"/><path d="M43 66q7 8 14 0" fill="none" stroke="#1b2350" stroke-width="3" stroke-linecap="round"/><ellipse cx="24" cy="68" rx="6" ry="3.500" fill="#ff5c9a"/><ellipse cx="76" cy="68" rx="6" ry="3.500" fill="#ff5c9a"/></svg>');
+for(const m of [$('guide').firstElementChild,$('wGuide')]){const f=()=>{if(m.src!==SPARE)m.src=SPARE};m.onerror=f;if(m.complete&&!m.naturalWidth)f()}
 function openMenu(){
   release();
   $('list').innerHTML=STAGES.map((s,i)=>{const b=mem['best'+i];return `<button data-i="${i}" aria-current="${i===si}"><span>${i+1}. ${s.name}</span><small><span class="stars">${starRow(starsOf(i,b))}</span><br>${b==null?'기록 없음':'최고 '+fmt(b)}</small></button>`}).join('');
@@ -417,9 +476,10 @@ if(window.DeviceOrientationEvent&&matchMedia('(pointer:coarse)').matches){
 let last=0,acc=0;
 function loop(now){
   requestAnimationFrame(loop);
-  const paused=$('menu').open;acc=Math.min(.05,acc+(now-last)/1000);last=now;
+  const paused=$('menu').open;gap=(now-last)/1000;acc=Math.min(.05,acc+gap);last=now;
   if(paused)acc=0;
   while(acc>=1/60){step(1/60);acc-=1/60}
+  if(!paused)watch(Math.min(.1,gap));
   const t=fmt(time);if($('hTime').textContent!==t)$('hTime').textContent=t;
   pumps.forEach((p,i)=>[$('L'),$('R')][i].style.setProperty('--g',p.down?Math.min(1,p.t/TUNE.burst).toFixed(3):0));
   tank.style.transform=Math.abs(tilt)>.004?`rotate(${tilt*9}deg)`:'';
