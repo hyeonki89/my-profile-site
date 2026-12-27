@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>퐁당 고리 게임기</title>
-<meta name="claude:search" content="A Korean mobile web game that recreates the handheld water ring toss toy. Press the left and right pump buttons to squirt water and float coloured rings onto narwhal horns; drag the tank to tilt it. Five stages with stars and best times, a bright blue plastic console on a yellow ground. Also known as water game, waterful ring toss, 물 고리 넣기 게임기.">
+<meta name="claude:search" content="A Korean mobile web game that recreates the handheld water ring toss toy. Press the left and right pump buttons to squirt water and float coloured rings onto narwhal horns; drag the tank to tilt it. Twelve stages with moving whales, currents and jellyfish, stars and best times, a bright blue plastic console on a yellow ground. Also known as water game, waterful ring toss, 물 고리 넣기 게임기.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffd23a">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -50,10 +50,11 @@ dialog::backdrop{background:#06285ca6}
 h2{margin:0 0 4px;font-size:30px;line-height:1.1;font-weight:400;text-align:center}
 dialog p{margin:0 0 14px;text-align:center;word-break:keep-all}
 dialog :focus-visible{outline-color:var(--pink)}
-#list{display:grid;gap:8px;margin-bottom:14px}
-#list button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;min-height:52px;padding:6px 16px;border-radius:18px;background:#e2f0ff;text-align:start}
+#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+#list button{display:grid;justify-items:center;align-content:center;min-height:78px;padding:6px 2px;border-radius:18px;background:#e2f0ff;line-height:1.25;font-size:15px;white-space:nowrap}
 #list button[aria-current=true]{background:var(--sun)}
-#list small{font-size:14px;text-align:end}
+#list b{font-weight:400;font-size:20px;line-height:1.1}
+#menu{padding:20px 14px}
 .stars{display:inline-flex;gap:2px}.stars svg{width:20px;height:20px;fill:#b9cce4}.stars .y{fill:#ff9d00}
 #win .stars{display:flex;justify-content:center;gap:8px;margin:8px 0}#win .stars svg{width:60px;height:60px}
 .go{display:block;width:100%;min-height:52px;border-radius:26px;background:var(--pink);color:#4a0019;font-size:20px;box-shadow:0 5px 0 #c4245d;margin-bottom:10px}
@@ -109,12 +110,21 @@ const TUNE={sink:300,drag:6.5,jet:3200,burst:.7,soft:.15,calm:.5,grip:.45,assist
 //  burst 최대 힘까지 누르는 시간(초) · soft 톡 눌렀을 때 힘(최대=1) · assist 뿔이 고리를 끌어당기는 정도
 // calm 물이 잔잔해지는 속도 · grip 걸린 고리가 받는 물살 비율
 const COLORS={yellow:['#ffe22e','#c98f00','#fffbc4'],green:['#2fd46b','#0b7d3b','#c5ffd8'],blue:['#3a63ff','#13267f','#bccbff'],pink:['#ff5c9a','#a81450','#ffd3e4'],orange:['#ff8b26','#a94400','#ffdfb8']};
-const STAGES=[  // pegs: [x, 머리 위 y, 고래 색]
+//  pegs: [x, 머리 위 y, 고래 색, 받을 고리 색(없으면 아무거나)] · horn 뿔 길이 · star 별 3개/2개 기준 초
+//  sway 좌우 흔들림 · bob 위아래 움직임 · flow 좌우로 바뀌는 물살 · jelly 해파리 [높이, 속도] · say 시작 안내
+const STAGES=[
   {name:'고래 둘',rings:3,pegs:[[112,272,'#8a7bea'],[248,272,'#f58bb5']],star:[45,100]},
   {name:'고래 셋',rings:5,pegs:[[110,250,'#8a7bea'],[180,300,'#f58bb5'],[250,250,'#4fc3a1']],star:[60,130]},
   {name:'높은 고래',rings:6,pegs:[[180,236,'#ffa24d'],[104,276,'#8a7bea'],[256,276,'#f58bb5']],star:[80,160]},
   {name:'흔들 고래',rings:6,pegs:[[130,250,'#8a7bea'],[230,290,'#4fc3a1']],sway:16,star:[90,180]},
-  {name:'색깔 맞추기',rings:6,pegs:[[110,260,'#f3c614','yellow'],[180,300,'#f0508d','pink'],[250,260,'#35c56a','green']],star:[120,240]}
+  {name:'색깔 맞추기',rings:6,pegs:[[110,260,'#f3c614','yellow'],[180,300,'#f0508d','pink'],[250,260,'#35c56a','green']],star:[120,240]},
+  {name:'꼬마 뿔',rings:5,horn:46,pegs:[[100,290,'#4fc3a1'],[180,262,'#ffa24d'],[260,290,'#8a7bea']],star:[60,130],say:'뿔 하나에 세 개까지! 골고루 걸어 주세요'},
+  {name:'둥실 고래',rings:6,bob:26,pegs:[[108,268,'#f58bb5'],[180,268,'#4fc3a1'],[252,268,'#ffa24d']],star:[50,110],say:'고래가 위아래로 둥실둥실! 내려올 때를 노려 보세요'},
+  {name:'물살 바다',rings:6,flow:150,pegs:[[110,280,'#8a7bea'],[180,256,'#f58bb5'],[250,280,'#4fc3a1']],star:[50,110],say:'물살 방향이 계속 바뀌어요. 하얀 화살표를 보세요'},
+  {name:'해파리 조심',rings:6,jelly:[[132,.55]],pegs:[[110,280,'#ffa24d'],[180,300,'#8a7bea'],[250,280,'#4fc3a1']],star:[45,100],say:'닿으면 통통 튕겨요. 해파리가 지나간 뒤에 쏘세요'},
+  {name:'한 뿔에 몽땅',rings:6,pegs:[[180,272,'#f3c614']],star:[60,130],say:'고래가 한 마리뿐이에요. 고리 여섯 개를 전부 쌓아 주세요'},
+  {name:'흔들 색깔',rings:6,sway:14,pegs:[[106,262,'#f3c614','yellow'],[180,296,'#f0508d','pink'],[254,262,'#35c56a','green']],star:[150,300],say:'고래가 흔들려요. 고리와 같은 색 고래에게 걸어 주세요'},
+  {name:'대왕 바다',rings:8,sway:16,bob:18,flow:120,jelly:[[112,.5],[150,.8]],pegs:[[106,276,'#8a7bea'],[180,250,'#f58bb5'],[254,276,'#4fc3a1']],star:[90,180],say:'마지막 바다예요! 흔들림, 물살, 해파리가 한꺼번에 나와요'}
 ];
 const HORN=76,HEAD=25,RR=20,TH=10,SURF=24,NOZ=[46,314];
 const floorY=x=>372-30*Math.pow(Math.max(0,Math.cos((x-180)/134*Math.PI/2)),1.2);
@@ -150,16 +160,17 @@ function water(dt){
 }
 
 /* ───────── 3. 게임 상태와 고리 물리 ───────── */
-let si=0,rings=[],pegs=[],bubbles=[],time=0,started=false,won=false,settle=0,clock=0,tilt=0,tiltTo=0;
+let si=0,rings=[],pegs=[],bubbles=[],jellies=[],flow=0,time=0,started=false,won=false,settle=0,clock=0,tilt=0,tiltTo=0;
 const pumps=[{x:NOZ[0],dir:1,down:false,t:9,charge:1,aim:0},{x:NOZ[1],dir:-1,down:false,t:9,charge:1,aim:0}];
 const buzz=p=>{try{navigator.vibrate?.(p)}catch(e){}};   // 진동: 안드로이드만 지원, 아이폰은 조용히 넘어감
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function load(n){
   si=n;const s=STAGES[n],names=s.pegs[0][3]?s.pegs.map(p=>p[3]):Object.keys(COLORS);
   u.fill(0);v.fill(0);pr.fill(0);bubbles=[];time=0;started=won=false;settle=0;
-  pegs=s.pegs.map((p,i)=>({x0:p[0],x:p[0],y:p[1],color:p[2],only:p[3],ph:i*2.1,blink:rnd(1,4),joy:0}));
+  pegs=s.pegs.map((p,i)=>({x0:p[0],x:p[0],y0:p[1],y:p[1],h:s.horn||HORN,color:p[2],only:p[3],ph:i*2.1,blink:rnd(1,4),joy:0}));
   rings=Array.from({length:s.rings},(_,i)=>({x:NOZ[i%2]+rnd(-14,14),y:300-i*9,vx:0,vy:0,a:rnd(-.3,.3),w:0,p:.5,c:names[i%names.length],peg:null}));
-  hint(s.pegs[0][3]?'고리와 같은 색 고래에게 걸어 주세요':'버튼을 오래 누를수록 물이 세져요. 고리를 뿔에 걸어 보세요');hud();keep('stage',n);
+  jellies=(s.jelly||[]).map(([y,w],i)=>({x:180,y,y0:y,w,ph:i*3,hit:0}));flow=0;
+  hint(s.say?s.say:s.pegs[0][3]?'고리와 같은 색 고래에게 걸어 주세요':'버튼을 오래 누를수록 물이 세져요. 고리를 뿔에 걸어 보세요');hud();keep('stage',n);
 }
 function press(i,on){
   const p=pumps[i];if(p.down===on)return;p.down=on;
@@ -181,8 +192,10 @@ function step(dt){
     }else if(!p.down)p.charge=Math.min(1,p.charge+dt*3.2);
   }
   water(dt);
-  const sw=STAGES[si].sway||0;
-  for(const p of pegs){p.x=p.x0+Math.sin(clock*.8+p.ph)*sw;p.joy=Math.max(0,p.joy-dt)}
+  const cur=STAGES[si],sw=cur.sway||0,bob=cur.bob||0;
+  if(cur.flow){flow=Math.sin(clock*.7)*cur.flow;for(let j=6;j<=22;j++)for(let i=2;i<NX;i++)u[i+j*Q]+=(flow-u[i+j*Q])*dt*1.2}
+  for(const j of jellies){j.x=180+Math.sin(clock*j.w+j.ph)*120;j.y=j.y0+Math.sin(clock*1.7)*8;j.hit=Math.max(0,j.hit-dt)}
+  for(const p of pegs){p.x=p.x0+Math.sin(clock*.8+p.ph)*sw;p.y=p.y0+Math.sin(clock*.9+p.ph)*bob;p.joy=Math.max(0,p.joy-dt)}
   for(const r of rings)moveRing(r,dt);
   for(let i=0;i<rings.length;i++)for(let j=i+1;j<rings.length;j++){  // 자유로운 고리끼리 살짝 밀어내기
     const a=rings[i],b=rings[j];if(a.peg||b.peg)continue;
@@ -210,20 +223,24 @@ function moveRing(r,dt){
   r.p+=(want-r.p)*dt*4;
   for(const p of pegs){
     if(r.peg||p.only&&p.only!==r.c)continue;
-    const dx=p.x-r.x,tip=p.y-HORN,gap=RR*Math.cos(r.a);
+    const dx=p.x-r.x,tip=p.y-p.h,gap=RR*Math.cos(r.a);
     if(Math.abs(dx)<gap+16&&r.y>tip-55&&r.y<tip&&r.vy>-10){r.vx+=dx*TUNE.assist*dt;r.vy*=1-1.5*dt}   // 뿔 바로 위에서 살짝 도와주기
-    if(r.y<tip&&r.y+r.vy*dt>=tip&&Math.abs(dx)<gap){
-      if(rings.filter(o=>o.peg===p).length*TH<HORN-8){r.peg=p;p.joy=1.2;sfx.hook(hung());buzz([10,30,18])}
+    if(r.y<tip+.6&&r.y+r.vy*dt>=tip&&Math.abs(dx)<gap){
+      if(rings.filter(o=>o.peg===p).length*TH<p.h-16+(p.h===HORN?8:0)){r.peg=p;p.joy=1.2;sfx.hook(hung());buzz([10,30,18])}
     }
   }
   r.x+=r.vx*dt;r.y+=r.vy*dt;
   if(r.peg){
     const p=r.peg,m=RR*Math.cos(r.a)-6;
-    if(r.y<p.y-HORN-1)r.peg=null;
+    if(r.y<p.y-p.h-1)r.peg=null;
     else{const x=clamp(r.x,p.x-m,p.x+m);if(x!==r.x){r.x=x;r.vx*=.3}r.x+=(p.x-r.x)*dt*1.5}
   }else for(const p of pegs){                                             // 고래 몸에 부딪히면 미끄러짐
     const dx=r.x-p.x,dy=r.y-(p.y+HEAD),d=Math.hypot(dx,dy)||1,m=HEAD+7;
     if(d<m){const nx=dx/d||.1,ny=dy/d;r.x+=nx*(m-d);r.y+=ny*(m-d);const vn=r.vx*nx+r.vy*ny;if(vn<0){r.vx-=vn*1.2*nx;r.vy-=vn*1.2*ny}r.vx+=(dx<0?-1:1)*70*dt}
+  }
+  if(!r.peg)for(const j of jellies){                                      // 해파리에 닿으면 튕김
+    const dx=r.x-j.x,dy=r.y-j.y,d=Math.hypot(dx,dy)||1,m=34;
+    if(d<m){r.x+=dx/d*(m-d);r.y+=dy/d*(m-d);r.vx+=dx/d*110;r.vy+=dy/d*70;if(!j.hit){j.hit=.5;sfx.boing()}}
   }
   const e=RR*Math.abs(Math.cos(r.a))+4;
   if(r.x<e){r.x=e;r.vx=Math.abs(r.vx)*.3}if(r.x>W-e){r.x=W-e;r.vx=-Math.abs(r.vx)*.3}
@@ -271,8 +288,25 @@ function fish(x,y,d,s){
   disc(g,0,0,26,18,'#ffd21f');g.save();g.beginPath();g.ellipse(0,0,26,18,0,0,7);g.clip();g.fillStyle='#ff8a1f';g.fillRect(-16,-20,8,40);g.fillRect(-1,-20,8,40);disc(g,0,20,30,12,'#0000001f');g.restore();
   disc(g,15,-4,4.5,4.5,'#fff');disc(g,16.5,-4,2.4,2.4,'#1b2350');g.restore();
 }
+function jelly(j){
+  const g=cx,k=1+Math.sin(clock*3.4)*.06+(j.hit?.12:0);g.save();g.translate(j.x,j.y);
+  g.lineCap='round';g.lineWidth=3;g.strokeStyle='#ff9fd0';
+  for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(i*8,6);g.bezierCurveTo(i*8+Math.sin(clock*3+i)*7,18,i*8-Math.sin(clock*3+i)*7,26,i*7,36);g.stroke()}
+  g.scale(k,2-k);blob(g,'#ff7fbd',[-25,8,-27,-32,27,-32,25,8,19,14,15,4,8,10,3,14,-3,14,-8,10,-15,4,-19,14,-25,8]);
+  disc(g,-10,-12,6,3.5,'#ffffff90',-.6);
+  for(const x of [-8,8])if(j.hit){g.strokeStyle='#5a1140';g.lineWidth=2.2;g.beginPath();g.arc(x,-1,3.4,Math.PI,0);g.stroke()}else disc(g,x,-2,2.7,3.4,'#5a1140');
+  g.strokeStyle='#5a1140';g.lineWidth=2;g.beginPath();g.arc(0,1,3,.2,2.94);g.stroke();g.restore();
+}
+let drift=0;
+function stream(){                                                        // 물살 방향을 보여주는 하얀 물결
+  const g=cx,d=Math.sign(flow),a=Math.min(1,Math.abs(flow)/70);drift+=flow/60;g.lineCap='round';g.lineWidth=3;g.strokeStyle=`rgba(255,255,255,${.6*a})`;
+  for(let i=0;i<6;i++){
+    const w=W+120,x=(((i*137+drift)%w)+w)%w-60,y=78+i*25;
+    g.beginPath();g.moveTo(x-d*26,y);g.bezierCurveTo(x-d*12,y-7,x,y+7,x+d*14,y);g.moveTo(x+d*8,y-5);g.lineTo(x+d*15,y);g.lineTo(x+d*8,y+5);g.stroke();
+  }
+}
 function horn(p){
-  const g=cx,t=p.y-HORN;g.save();
+  const g=cx,t=p.y-p.h;g.save();
   g.beginPath();g.moveTo(p.x-6,p.y+3);g.lineTo(p.x-2,t+1);g.quadraticCurveTo(p.x,t-3,p.x+2,t+1);g.lineTo(p.x+6,p.y+3);g.closePath();
   g.fillStyle='#fff7df';g.fill();g.strokeStyle='#8a6a2f';g.lineWidth=1.4;g.stroke();g.clip();
   g.strokeStyle='#e5b955';g.lineWidth=2.4;for(let y=t+6;y<p.y+6;y+=9){g.beginPath();g.moveTo(p.x-8,y+4);g.lineTo(p.x+8,y-3);g.stroke()}
@@ -304,11 +338,13 @@ function draw(){
   const g=cx;g.setTransform(1,0,0,1,0,0);g.drawImage(bg,0,0);g.setTransform(scale,0,0,scale,0,0);
   const t=clock;
   fish(((t*17)%500)-70,150+Math.sin(t)*8,1,.72);fish(430-((t*12+210)%500),226+Math.sin(t*.8+2)*9,-1,.5);
+  if(STAGES[si].flow)stream();
   const free=rings.filter(r=>!r.peg),P=Math.PI;
   for(const p of pegs)whale(p);
   for(const r of rings)if(r.peg)ringArc(r,P,2*P);      // 뿔 뒤쪽 절반
   for(const p of pegs)horn(p);
   for(const r of rings.filter(r=>r.peg).sort((a,b)=>b.y-a.y))ringArc(r,0,P); // 뿔 앞쪽 절반
+  jellies.forEach(jelly);
   for(const r of free)ringArc(r,0,2*P);
   for(const b of bubbles){g.fillStyle='#ffffff38';g.strokeStyle='#ffffffd0';g.lineWidth=1;g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill();g.stroke();disc(g,b.x-b.r*.35,b.y-b.r*.35,b.r*.25,b.r*.25,'#fff')}
   // 수면과 공기층
@@ -336,6 +372,7 @@ const sfx={
     return()=>{const e=ac.currentTime;if(e>t+L)return;const q=(e-t)/L;g.gain.cancelScheduledValues(e);g.gain.setValueAtTime(.05+.21*q,e);g.gain.linearRampToValueAtTime(.001,e+.12);
       for(let i=0;i<1+q*5;i++)tone(rnd(320,700),rnd(.02,.4),.07,.05,'sine',rnd(800,1300))}},
   hook(n){const f=523*Math.pow(2,[0,2,4,7,9,12,14,16][Math.min(n,7)]/12);tone(f,0,.25,.2,'triangle');tone(f*2,.05,.3,.09)},
+  boing(){tone(240,0,.2,.16,'sine',520)},
   tick(){tone(1500,0,.04,.05,'triangle')},
   win(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.12,.32,.18,'triangle'))}
 };
@@ -350,7 +387,7 @@ function hud(){hud.n=hung();$('hStage').textContent=(si+1)+'. '+STAGES[si].name;
 function hint(t){if(t)$('hint').textContent=t;$('hint').classList.toggle('gone',!t)}
 function openMenu(){
   release();
-  $('list').innerHTML=STAGES.map((s,i)=>{const b=mem['best'+i];return `<button data-i="${i}" aria-current="${i===si}"><span>${i+1}. ${s.name}</span><small><span class="stars">${starRow(starsOf(i,b))}</span><br>${b==null?'기록 없음':'최고 '+fmt(b)}</small></button>`}).join('');
+  $('list').innerHTML=STAGES.map((s,i)=>{const b=mem['best'+i];return `<button data-i="${i}" aria-current="${i===si}" aria-label="${i+1}번 ${s.name}, ${b==null?'기록 없음':'최고 기록 '+fmt(b)+', 별 '+starsOf(i,b)+'개'}"><b>${i+1}</b>${s.name}<span class="stars">${starRow(starsOf(i,b))}</span></button>`}).join('');
   $('menu').showModal();
 }
 function finish(){
